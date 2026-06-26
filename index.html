@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artkon Belgelendirme - Mobil Teklif Otomasyonu</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Artkon">
+    
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+        body { background-color: #f0f4f8; padding: 10px; color: #333; }
+        .container { max-width: 700px; margin: 0 auto; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+        
+        /* ANTET VE LOGO DÜZENİ */
+        .header { 
+            display: flex; 
+            align-items: center; 
+            justify-content: flex-start; 
+            margin-bottom: 15px; 
+            gap: 15px; 
+        }
+        .logo-alanı { width: auto; height: auto; max-width: 140px; max-height: 75px; object-fit: contain; display: none; }
+        .firma-bilgileri { text-align: center; flex: 1; }
+        .firma-bilgileri h2 { color: #0f2c59; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; line-height: 1.3; }
+        .firma-bilgileri p { font-size: 10px; color: #4a5568; line-height: 1.4; white-space: pre-line; }
+        
+        /* BELGELENDİRME TEKLİFİ BAŞLIK ALANI */
+        .baslik-seridi {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 2px solid #000;
+            background-color: #f2f2f2;
+            padding: 8px;
+            margin-bottom: 15px;
+        }
+        .baslik-seridi h1 { font-size: 15px; color: #000; font-weight: bold; letter-spacing: 1px; }
+        .baslik-meta-grup { display: flex; align-items: center; gap: 15px; }
+        .baslik-meta { text-align: right; font-size: 11px; font-weight: bold; line-height: 1.3; }
+        
+        /* Çevrimdışı QR Kutusu */
+        #qr-container { width: 55px; height: 55px; border: 1px solid #ccc; background: #fff; padding: 2px; display: flex; align-items: center; justify-content: center; }
+        #qr-container canvas, #qr-container img { width: 100% !important; height: 100% !important; }
+
+        /* MOBİL SEKME (TAB) TASARIMI */
+        .sekme-grubu {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #cbd5e0;
+            padding-bottom: 5px;
+        }
+        .sekme-btn {
+            flex: 1;
+            padding: 12px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px 6px 0 0;
+            font-weight: bold;
+            font-size: 13px;
+            color: #4a5568;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .sekme-btn.aktif {
+            background: #1d566e;
+            color: white;
+        }
+        .sekme-icerik {
+            display: none;
+        }
+        .sekme-icerik.aktif {
+            display: block;
+        }
+
+        /* EXCEL MODELİ TABLO YAPISI */
+        .excel-tablo {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+            table-layout: fixed;
+        }
+        .excel-tablo td, .excel-tablo th {
+            border: 1px solid #000;
+            padding: 8px;
+            font-size: 13px;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+        .excel-tablo th {
+            background-color: #e6e6e6;
+            font-weight: bold;
+            text-align: left;
+        }
+        .excel-tablo input, .excel-tablo textarea {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 13px;
+            color: #333;
+            padding: 2px;
+            box-sizing: border-box;
+        }
+        
+        .baski-not-alani {
+            display: none;
+            white-space: pre-wrap;
+            font-size: 13px;
+            color: #000;
+            line-height: 1.4;
+            padding: 2px;
+        }
+        
+        .yonetim-kutusu { background: #e2e8f0; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px dashed #4a5568; }
+        .gecmis-kutusu { background: #edf2f7; padding: 15px; border-radius: 8px; margin-bottom: 15px; border: 1px solid #cbd5e0; }
+        
+        /* MOBİL UYUMLU ESNEK BUTON GRUPLARI */
+        .mobil-esnek-grup {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .mobil-esnek-grup .btn, .mobil-esnek-grup select {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .btn-sil { background: #fed7d7; color: #c53030; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn { background: #1d566e; color: white; border: none; padding: 10px 14px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; margin-top: 5px; text-align: center; }
+        .btn-ikincil { background: #4a5568; margin-top: 5px; }
+        .btn-tehlike { background: #c53030; color: white; }
+        .btn-submit { background: #38a169; margin-top: 20px; font-size: 16px; width: 100%; padding: 15px; border-radius: 6px; font-weight: bold; color: white; border: none; cursor: pointer; }
+        
+        .excel-toplam-satiri { background-color: #f2f2f2; font-weight: bold; }
+
+        /* İMZA ALANI VE DİNAMİK GÖRSEL AYARI */
+        .imza-alani { display: flex; justify-content: space-between; margin-top: 25px; gap: 15px; }
+        .imza-kutusu { flex: 1; border: 1px solid #000; padding: 8px; text-align: center; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; }
+        .imza-kutusu h4 { font-size: 11px; color: #000; width: 100%; text-transform: uppercase; border-bottom: 1px solid #000; padding-bottom: 5px; margin-bottom: 2px; }
+        .imza-kutusu p { font-size: 10px; color: #333; margin-top: auto; z-index: 2; }
+        .kase-imza-img { width: 95%; height: 75px; object-fit: contain; margin: 0 auto; display: none; position: absolute; top: 28px; z-index: 1; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; max-width: 100%; padding: 0; width: 100%; }
+            .btn, .btn-sil, .btn-submit, .no-print, .yonetim-kutusu, .gecmis-kutusu, .sekme-grubu, th.no-print, td.no-print { display: none !important; }
+            
+            #sekme-teklif { display: block !important; }
+            #sekme-ayarlar { display: none !important; }
+
+            .excel-tablo tr:has(input:placeholder-shown), #notlar-tablosu.bos-not { display: none !important; }
+            #teklif-notu { display: none !important; }
+            .baski-not-alani { display: block !important; }
+            
+            .excel-tablo td, .excel-tablo th { border: 1px solid #000 !important; color: #000 !important; }
+            .excel-tablo input { color: #000 !important; }
+            .baslik-seridi { background-color: #e6e6e6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border: 2px solid #000 !important; }
+            th { background-color: #e6e6e6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .excel-toplam-satiri { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            #qr-container { border: 1px solid #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <img id="print-logo-img" class="logo-alanı" alt="Logo">
+            <div class="firma-bilgileri">
+                <h2 id="print-firma-unvan">ARTKON PROJE DANIŞMANLIK İNŞ MOB SAN TİC LTD. ŞTİ.</h2>
+                <p id="print-firma-detay">
+                    Adres: Oğuzlar Mahallesi 1397.Cadde No:11/1 Çankaya / ANKARA
+                    Telefon: Cep: 0 537 265 37 50 | Ofis: 0 536 777 39 62
+                    E-posta: info@artkonbelgelendirme.com.tr | Web: www.artkonbelgelendirme.com.tr
+                    Vergi Dairesi: Hitit | Vergi No: 4280065066
+                </p>
+            </div>
+        </div>
+
+        <div class="baslik-seridi">
+            <h1>BELGELENDİRME TEKLİFİ</h1>
+            <div class="baslik-meta-grup">
+                <div class="baslik-meta">
+                    <div>Teklif No: <span id="lbl-teklif-no"></span></div>
+                    <div>Tarih: <span id="lbl-teklif-tarihi"></span></div>
+                </div>
+                <div id="qr-container"></div>
+            </div>
+        </div>
+
+        <input type="hidden" id="teklif-no">
+        <input type="hidden" id="teklif-tarihi">
+
+        <div class="sekme-grubu no-print">
+            <button class="sekme-btn aktif" onclick="sekmeDegistir('teklif', this)">📝 Teklif Hazırla</button>
+            <button class="sekme-btn" onclick="sekmeDegistir('ayarlar', this)">⚙️ Ayarlar & Geçmiş</button>
+        </div>
+
+        <div id="sekme-teklif" class="sekme-icerik aktif">
+            <table class="excel-tablo">
+                <tr>
+                    <th style="width: 30%;">Müşteri Firma Adı</th>
+                    <td><input type="text" id="musteri-adi" placeholder="Firma ticari ünvanı"></td>
+                </tr>
+                <tr>
+                    <th>Müşteri Adresi</th>
+                    <td><input type="text" id="musteri-adresi" placeholder="Firma adresi (Opsiyonel)"></td>
+                </tr>
+                <tr>
+                    <th>Vergi Dairesi</th>
+                    <td><input type="text" id="musteri-vd" placeholder="Vergi dairesi (Opsiyonel)"></td>
+                </tr>
+                <tr>
+                    <th>Vergi Numarası</th>
+                    <td><input type="text" id="musteri-vn" placeholder="Vergi numarası (Opsiyonel)"></td>
+                </tr>
+                <tr>
+                    <th>Telefon Numarası</th>
+                    <td><input type="tel" id="musteri-tel" placeholder="05xx xxx xx xx (Opsiyonel)"></td>
+                </tr>
+                <tr>
+                    <th>E-posta Adresi</th>
+                    <td><input type="email" id="musteri-email" placeholder="ornek@firma.com (Opsiyonel)"></td>
+                </tr>
+            </table>
+
+            <div style="background: #ebf8ff; padding: 12px; border-radius: 8px; margin-bottom: 15px;" class="no-print">
+                <label style="font-size: 11px; font-weight: bold; color: #1d566e; display: block; margin-bottom: 5px;">Hızlı Hizmet / Kombinasyon Ekle</label>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <select id="akreditasyon-secici" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #cbd5e0; font-size: 13px;"></select>
+                    <select id="belge-secici" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #cbd5e0; font-size: 13px;"></select>
+                    <button type="button" class="btn" style="margin: 0; padding: 10px;" onclick="belgeyiTabloyaEkle()">Listeye Ekle</button>
+                </div>
+            </div>
+
+            <table class="excel-tablo">
+                <thead>
+                    <tr>
+                        <th>Belge / Hizmet ve Akreditasyon Açıklaması</th>
+                        <th style="width: 30%;">Tutar (TL)</th>
+                        <th style="width: 15%; text-align: center;" class="no-print">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody id="teklif-gövde"></tbody>
+                <tfoot>
+                    <tr class="excel-toplam-satiri">
+                        <td style="text-align: right;">GENEL TOPLAM:</td>
+                        <td id="sonuc-toplam" style="font-weight: bold;">0,00 TL</td>
+                        <td class="no-print"></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <button type="button" class="btn no-print" style="margin-bottom: 20px; width: 100%; padding: 12px;" onclick="bosSatirEkle()">+ Manuel Ekstra Satır Ekle</button>
+
+            <table class="excel-tablo" id="notlar-tablosu">
+                <thead><tr><th>Özel Şartlar / Metodoloji Notları</th></tr></thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <textarea id="teklif-notu" rows="6" placeholder="Notlar boş bırakılırsa dökümanda çıkmaz..." oninput="notuSenkronizeEt()"></textarea>
+                            <div id="baski-not-metni" class="baski-not-alani"></div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div id="sekme-ayarlar" class="sekme-icerik">
+            <div class="gecmis-kutusu no-print">
+                <label style="font-size: 11px; font-weight: bold; color: #2d3748; display: block; margin-bottom: 5px;">📂 Kayıtlı Eski Teklifleri Yönet</label>
+                <div class="mobil-esnek-grup">
+                    <select id="gecmis-teklifler" style="padding: 10px; border-radius: 4px; border: 1px solid #cbd5e0;" onchange="teklifYukle(this.value)">
+                        <option value="">-- Bir teklif seçip ekrana getirin --</option>
+                    </select>
+                    <button type="button" class="btn btn-tehlike" style="margin:0;" onclick="seciliTeklifiSil()">Seçileni Sil</button>
+                </div>
+            </div>
+
+            <div class="yonetim-kutusu no-print">
+                <div style="font-size: 13px; font-weight: bold; color: #2d3748; margin-bottom: 10px;">🛠 Artkon Kalıcı Yönetim Paneli</div>
+                
+                <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #cbd5e0;">
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px; color: #2b6cb0;">1. Firma & Logo Bilgilerini Güncelle:</label>
+                    <input type="text" id="yonetim-firma-unvan" placeholder="Firma Resmi Unvanı" style="width:100%; padding:8px; margin-bottom:5px; border-radius:4px; border:1px solid #cbd5e0;">
+                    <textarea id="yonetim-firma-detay" rows="3" placeholder="Adres, Telefon..." style="width:100%; padding:8px; margin-bottom:8px; border-radius:4px; border:1px solid #cbd5e0; resize:none;"></textarea>
+                    
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px; color: #2f855a;">Firmaya Ait Üst Logo Seçin:</label>
+                    <input type="file" id="yonetim-logo-dosya" accept="image/*" style="font-size:12px; margin-bottom:10px;" onchange="gorselOku(this, 'logo')">
+
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px; color: #dd6b20;">Firmaya Ait Kaşe / İmza Görseli Seçin:</label>
+                    <input type="file" id="yonetim-kase-dosya" accept="image/*" style="font-size:12px; margin-bottom:10px;" onchange="gorselOku(this, 'kase')">
+                    
+                    <button type="button" class="btn" style="background: #2b6cb0; width: 100%;" onclick="sistemeFirmaKaydet()">Firma ve Görselleri Kaydet</button>
+                </div>
+
+                <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #cbd5e0;">
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px; color: #2f855a;">2. Belge Türü Havuzu:</label>
+                    <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;">
+                        <input type="text" id="yeni-belge-ad" placeholder="Örn: ISO 9001 Bedeli" style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e0;">
+                        <input type="number" id="yeni-belge-fiyat" placeholder="Fiyat" style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e0;">
+                        <button type="button" class="btn" style="background: #2f855a; margin:0;" onclick="sistemeBelgeKaydet()">Sisteme Belge Ekle</button>
+                    </div>
+                    <div class="mobil-esnek-grup">
+                        <select id="yonetim-belge-sil-secici" style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e0;"></select>
+                        <button type="button" class="btn btn-tehlike" style="margin: 0;" onclick="sistemdenBelgeSil()">Sil</button>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #cbd5e0;">
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px; color: #805ad5;">3. Akreditasyon Türü Havuzu:</label>
+                    <div style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;">
+                        <input type="text" id="yeni-akred-ad" placeholder="Örn: TÜRKAK" style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e0;">
+                        <button type="button" class="btn" style="background: #805ad5; margin:0;" onclick="sistemeAkredKaydet()">Sisteme Akred. Ekle</button>
+                    </div>
+                    <div class="mobil-esnek-grup">
+                        <select id="yonetim-akred-sil-secici" style="padding: 8px; border-radius: 4px; border: 1px solid #cbd5e0;"></select>
+                        <button type="button" class="btn btn-tehlike" style="margin: 0;" onclick="sistemdenAkredSil()">Sil</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size: 11px; font-weight: bold; display:block; margin-bottom:4px;">4. Standart Teklif Açıklama Şablonu:</label>
+                    <textarea id="yonetim-sablon-metni" rows="3" style="width:100%; padding:8px; border-radius:4px; border:1px solid #cbd5e0; resize:none;"></textarea>
+                    <button type="button" class="btn" style="background: #2c5282; width: 100%;" onclick="sistemeSablonKaydet()">Şablonu Kaydet</button>
+                </div>
+                <button type="button" class="btn btn-ikincil" style="font-size: 11px; padding: 6px; margin-top: 15px; width: 100%;" onclick="hafizayiSifirla()">Tüm Sistemi Sıfırla</button>
+            </div>
+        </div>
+
+        <div class="imza-alani">
+            <div class="imza-kutusu">
+                <h4 id="print-imza-unvan">ARTKON PROJE DANIŞMANLIK</h4>
+                <img id="print-kase-imza-img" class="kase-imza-img" src="" alt="Kaşe İmza">
+                <p id="lbl-kase-imza-alt">Kaşe / İmza</p>
+            </div>
+            <div class="imza-kutusu">
+                <h4>Müşteri Onayı</h4>
+                <p>Kaşe / İmza</p>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-submit" onclick="pdfYap()">TEKLİFİ KAYDET VE YAZDIR (PDF)</button>
+    </div>
+
+    <script>
+        const varsayilanFirmaUnvan = "ARTKON PROJE DANIŞMANLIK İNŞ MOB SAN TİC LTD. ŞTİ.";
+        const varsayilanFirmaDetay = "Adres: Oğuzlar Mahallesi 1397.Cadde No:11/1 Çankaya / ANKARA\nTelefon: Cep: 0 537 265 37 50 | Ofis: 0 536 777 39 62\nE-posta: info@artkonbelgelendirme.com.tr | Web: www.artkonbelgelendirme.com.tr\nVergi Dairesi: Hitit | Vergi No: 4280065066";
+
+        const varsayilanBelgeler = [
+            { id: "v1", ad: "ISO 9001:2015 Kalite Yönetim Sistemi Belgelendirme Bedeli", fiyati: 15000 },
+            { id: "v2", ad: "ISO 14001:2015 Çevre Yönetim Sistemi Belgelendirme Bedeli", fiyati: 18000 },
+            { id: "v3", ad: "ISO 45001:2018 İş Sağlığı ve Güvenliği Belgelendirme Bedeli", fiyati: 18000 }
+        ];
+
+        const varsayilanAkredler = [
+            { id: "a1", ad: "TÜRKAK Akreditasyonlu" },
+            { id: "a2", ad: "IAS Akreditasyonlu" }
+        ];
+
+        let geciciKaseBase64 = "";
+        let geciciLogoBase64 = "";
+        let qrcodeNesnesi = null;
+
+        window.onload = function() {
+            yeniTeklifNoUret();
+
+            if (!localStorage.getItem('firmaUnvan')) localStorage.setItem('firmaUnvan', varsayilanFirmaUnvan);
+            if (!localStorage.getItem('firmaDetay')) localStorage.setItem('firmaDetay', varsayilanFirmaDetay);
+            if (!localStorage.getItem('belgeListesi')) localStorage.setItem('belgeListesi', JSON.stringify(varsayilanBelgeler));
+            if (!localStorage.getItem('akredListesi')) localStorage.setItem('akredListesi', JSON.stringify(varsayilanAkredler));
+
+            firmaYukle();
+            listeleriYenile();
+            sablonuYukle();
+            gecmisListesiniYenile();
+        };
+
+        function sekmeDegistir(sekmeAd, btn) {
+            document.querySelectorAll('.sekme-icerik').forEach(el => el.classList.remove('aktif'));
+            document.querySelectorAll('.sekme-btn').forEach(el => el.classList.remove('aktif'));
+            document.getElementById('sekme-' + sekmeAd).classList.add('aktif');
+            btn.classList.add('aktif');
+        }
+
+        function qrKodGuncelle(teklifNo) {
+            const yonlendirmeLinki = "https://www.artkonbelgelendirme.com.tr?teklif=" + encodeURIComponent(teklifNo);
+            const qrKonteyner = document.getElementById('qr-container');
+            
+            qrKonteyner.innerHTML = ""; 
+            qrcodeNesnesi = new QRCode(qrKonteyner, {
+                text: yonlendirmeLinki,
+                width: 55,
+                height: 55,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        function yeniTeklifNoUret() {
+            const d = new Date();
+            const tarihStr = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+            const noStr = `ART-${d.getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+            
+            document.getElementById('teklif-tarihi').value = tarihStr;
+            document.getElementById('teklif-no').value = noStr;
+            document.getElementById('lbl-teklif-no').innerText = noStr;
+            document.getElementById('lbl-teklif-tarihi').innerText = tarihStr;
+            qrKodGuncelle(noStr);
+        }
+
+        function gorselOku(input, tip) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    if (tip === 'kase') geciciKaseBase64 = e.target.result;
+                    if (tip === 'logo') geciciLogoBase64 = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function firmaYukle() {
+            const unvan = localStorage.getItem('firmaUnvan');
+            const detay = localStorage.getItem('firmaDetay');
+            const kaseImzaData = localStorage.getItem('kaseImzaData');
+            const logoData = localStorage.getItem('logoData');
+            
+            document.getElementById('print-firma-unvan').innerText = unvan;
+            document.getElementById('print-firma-detay').innerText = detay;
+            document.getElementById('print-imza-unvan').innerText = unvan.substring(0, 35);
+
+            document.getElementById('yonetim-firma-unvan').value = unvan;
+            document.getElementById('yonetim-firma-detay').value = detay;
+
+            const logoEl = document.getElementById('print-logo-img');
+            if(logoData) {
+                logoEl.src = logoData;
+                logoEl.style.display = "block";
+                geciciLogoBase64 = logoData;
+            } else {
+                logoEl.style.display = "none";
+            }
+
+            const imgEl = document.getElementById('print-kase-imza-img');
+            if (kaseImzaData) {
+                imgEl.src = kaseImzaData;
+                imgEl.style.display = "block";
+                geciciKaseBase64 = kaseImzaData;
+            } else {
+                imgEl.style.display = "none";
+            }
+        }
+
+        function sistemeFirmaKaydet() {
+            localStorage.setItem('firmaUnvan', document.getElementById('yonetim-firma-unvan').value);
+            localStorage.setItem('firmaDetay', document.getElementById('yonetim-firma-detay').value);
+            if (geciciKaseBase64) localStorage.setItem('kaseImzaData', geciciKaseBase64);
+            if (geciciLogoBase64) localStorage.setItem('logoData', geciciLogoBase64);
+            firmaYukle();
+            alert("Tüm bilgiler ve görseller başarıyla hafızaya kilitlendi!");
+        }
+
+        function sablonuYukle() {
+            const kayitliMetin = localStorage.getItem('sablonAcıklama') || "";
+            document.getElementById('yonetim-sablon-metni').value = kayitliMetin;
+            document.getElementById('teklif-notu').value = kayitliMetin;
+            notuSenkronizeEt();
+        }
+
+        function notuSenkronizeEt() {
+            const txt = document.getElementById('teklif-notu').value;
+            document.getElementById('baski-not-metni').innerText = txt;
+            const tablo = document.getElementById('notlar-tablosu');
+            if(!txt.trim()) tablo.classList.add('bos-not'); else tablo.classList.remove('bos-not');
+        }
+
+        function sistemeSablonKaydet() {
+            localStorage.setItem('sablonAcıklama', document.getElementById('yonetim-sablon-metni').value);
+            document.getElementById('teklif-notu').value = document.getElementById('yonetim-sablon-metni').value;
+            notuSenkronizeEt();
+            alert("Açıklama şablonu kaydedildi!");
+        }
+
+        function sistemeBelgeKaydet() {
+            const adInput = document.getElementById('yeni-belge-ad');
+            const fiyatiInput = document.getElementById('yeni-belge-fiyat');
+            if (!adInput.value || !fiyatiInput.value) return;
+
+            let mevcutListe = JSON.parse(localStorage.getItem('belgeListesi')) || [];
+            mevcutListe.push({ id: "b_" + Date.now(), ad: adInput.value, fiyati: parseFloat(fiyatiInput.value) });
+            localStorage.setItem('belgeListesi', JSON.stringify(mevcutListe));
+            adInput.value = ""; fiyatiInput.value = "";
+            listeleriYenile();
+            alert("Belge eklendi.");
+        }
+
+        function sistemdenBelgeSil() {
+            const silSecici = document.getElementById('yonetim-belge-sil-secici');
+            if (!silSecici.value) return;
+            if (confirm("Silinsin mi?")) {
+                let liste = JSON.parse(localStorage.getItem('belgeListesi')) || [];
+                liste = liste.filter(b => b.id !== silSecici.value);
+                localStorage.setItem('belgeListesi', JSON.stringify(liste));
+                listeleriYenile();
+            }
+        }
+
+        function sistemeAkredKaydet() {
+            const adInput = document.getElementById('yeni-akred-ad');
+            if (!adInput.value.trim()) return;
+
+            let mevcutListe = JSON.parse(localStorage.getItem('akredListesi')) || [];
+            mevcutListe.push({ id: "a_" + Date.now(), ad: adInput.value.trim() });
+            localStorage.setItem('akredListesi', JSON.stringify(mevcutListe));
+            adInput.value = "";
+            listeleriYenile();
+            alert("Akreditasyon eklendi.");
+        }
+
+        function sistemdenAkredSil() {
+            const silSecici = document.getElementById('yonetim-akred-sil-secici');
+            if (!silSecici.value) return;
+            if (confirm("Silinsin mi?")) {
+                let liste = JSON.parse(localStorage.getItem('akredListesi')) || [];
+                liste = liste.filter(a => a.id !== silSecici.value);
+                localStorage.setItem('akredListesi', JSON.stringify(liste));
+                listeleriYenile();
+            }
+        }
+
+        function listeleriYenile() {
+            const bSecici = document.getElementById('belge-secici');
+            const bSilSecici = document.getElementById('yonetim-belge-sil-secici');
+            const aSecici = document.getElementById('akreditasyon-secici');
+            const aSilSecici = document.getElementById('yonetim-akred-sil-secici');
+
+            const bListe = JSON.parse(localStorage.getItem('belgeListesi')) || [];
+            const aListe = JSON.parse(localStorage.getItem('akredListesi')) || [];
+            
+            bSecici.innerHTML = '<option value="">-- Belge / Hizmet Seçiniz --</option>';
+            bSilSecici.innerHTML = '<option value="">-- Silinecek Belgeyi Seçin --</option>';
+            aSecici.innerHTML = '<option value="">-- Akreditasyon Seçiniz --</option>';
+            aSilSecici.innerHTML = '<option value="">-- Silinecek Akred. Seçin --</option>';
+            
+            bListe.forEach(b => {
+                const opt1 = document.createElement('option'); opt1.value = b.id; opt1.innerText = b.ad; bSecici.appendChild(opt1);
+                const opt2 = document.createElement('option'); opt2.value = b.id; opt2.innerText = b.ad; bSilSecici.appendChild(opt2);
+            });
+
+            aListe.forEach(a => {
+                const opt1 = document.createElement('option'); opt1.value = a.ad; opt1.innerText = a.ad; aSecici.appendChild(opt1);
+                const opt2 = document.createElement('option'); opt2.value = a.id; opt2.innerText = a.ad; aSilSecici.appendChild(opt2);
+            });
+        }
+
+        function paraFormatla(sayi) { 
+            return sayi.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL"; 
+        }
+
+        function belgeyiTabloyaEkle() {
+            const bSecici = document.getElementById('belge-secici');
+            const aSecici = document.getElementById('akreditasyon-secici');
+            if (!bSecici.value) return;
+
+            const bListe = JSON.parse(localStorage.getItem('belgeListesi')) || [];
+            const bulunanBelge = bListe.find(b => b.id === bSecici.value);
+
+            if (bulunanBelge) {
+                const govde = document.getElementById('teklif-gövde');
+                const yeniSatir = document.createElement('tr');
+                const akredMetni = aSecici.value ? aSecici.value + " - " : "";
+                const tamAciklama = `${akredMetni}${bulunanBelge.ad}`;
+                
+                yeniSatir.innerHTML = `
+                    <td><input type="text" class="satir-ad" value="${tamAciklama}"></td>
+                    <td><input type="number" class="satir-fiyat" value="${bulunanBelge.fiyati}" oninput="toplamHesapla()"></td>
+                    <td class="no-print" style="text-align:center;"><button type="button" class="btn-sil" onclick="this.parentElement.parentElement.remove(); toplamHesapla();">Sil</button></td>
+                `;
+                govde.appendChild(yeniSatir);
+                toplamHesapla();
+            }
+            bSecici.value = ""; aSecici.value = "";
+        }
+
+        function bosSatirEkle() {
+            const govde = document.getElementById('teklif-gövde');
+            const yeniSatir = document.createElement('tr');
+            yeniSatir.innerHTML = `
+                <td><input type="text" class="satir-ad" placeholder="Ekstra açıklama giriniz"></td>
+                <td><input type="number" class="satir-fiyat" placeholder="0.00" oninput="toplamHesapla()"></td>
+                <td class="no-print" style="text-align:center;"><button type="button" class="btn-sil" onclick="this.parentElement.parentElement.remove(); toplamHesapla();">Sil</button></td>
+            `;
+            govde.appendChild(yeniSatir);
+        }
+
+        function toplamHesapla() {
+            const fiyatInputlari = document.getElementsByClassName('satir-fiyat');
+            let toplam = 0;
+            for (let i = 0; i < fiyatInputlari.length; i++) { toplam += parseFloat(fiyatInputlari[i].value) || 0; }
+            document.getElementById('sonuc-toplam').innerText = paraFormatla(toplam);
+        }
+
+        function teklifMusteriyeKaydet() {
+            const musteri = document.getElementById('musteri-adi').value;
+            if (!musteri) return;
+
+            const data = {
+                musteri: musteri,
+                musteriAdres: document.getElementById('musteri-adresi').value,
+                musteriVd: document.getElementById('musteri-vd').value,
+                musteriVn: document.getElementById('musteri-vn').value,
+                musteriTel: document.getElementById('musteri-tel').value,
+                musteriEmail: document.getElementById('musteri-email').value,
+                tNo: document.getElementById('teklif-no').value,
+                tTarih: document.getElementById('teklif-tarihi').value,
+                tNot: document.getElementById('teklif-notu').value,
+                kalemler: []
+            };
+
+            const adlar = document.getElementsByClassName('satir-ad');
+            const fiyatlar = document.getElementsByClassName('satir-fiyat');
+            for(let i=0; i<adlar.length; i++) { 
+                data.kalemler.push({ ad: adlar[i].value, fiyat: fiyatlar[i].value }); 
+            }
+
+            let hafizaGecmis = JSON.parse(localStorage.getItem('artkonTeklifGecmisi')) || {};
+            hafizaGecmis[data.tNo] = data;
+            localStorage.setItem('artkonTeklifGecmisi', JSON.stringify(hafizaGecmis));
+            gecmisListesiniYenile();
+        }
+
+        function gecmisListesiniYenile() {
+            const secici = document.getElementById('gecmis-teklifler');
+            const gecmis = JSON.parse(localStorage.getItem('artkonTeklifGecmisi')) || {};
+            secici.innerHTML = '<option value="">-- Bir teklif seçip ekrana getirin --</option>';
+            Object.keys(gecmis).forEach(key => {
+                const opt = document.createElement('option'); opt.value = key;
+                opt.innerText = `${gecmis[key].musteri} (${gecmis[key].tNo})`;
+                secici.appendChild(opt);
+            });
+        }
+
+        function seciliTeklifiSil() {
+            const secici = document.getElementById('gecmis-teklifler');
+            const seciliNo = secici.value;
+            if(!seciliNo) { alert("Lütfen silmek istediğiniz teklifi seçin."); return; }
+            
+            if(confirm(`${seciliNo} numaralı teklif geçmişten kalıcı olarak silinecektir. Onaylıyor musunuz?`)) {
+                let gecmis = JSON.parse(localStorage.getItem('artkonTeklifGecmisi')) || {};
+                delete gecmis[seciliNo];
+                localStorage.setItem('artkonTeklifGecmisi', JSON.stringify(gecmis));
+                gecmisListesiniYenile();
+                
+                // Form alanlarını sıfırla ve yeni no üret
+                document.getElementById('musteri-adi').value = "";
+                document.getElementById('musteri-adresi').value = "";
+                document.getElementById('musteri-vd').value = "";
+                document.getElementById('musteri-vn').value = "";
+                document.getElementById('musteri-tel').value = "";
+                document.getElementById('musteri-email').value = "";
+                document.getElementById('teklif-gövde').innerHTML = "";
+                sablonuYukle();
+                yeniTeklifNoUret();
+                toplamHesapla();
+                
+                alert("Teklif başarıyla silindi.");
+            }
+        }
+
+        function teklifYukle(teklifNo) {
+            if (!teklifNo) return;
+            const gecmis = JSON.parse(localStorage.getItem('artkonTeklifGecmisi')) || {};
+            const veri = gecmis[teklifNo];
+
+            if (veri) {
+                document.getElementById('musteri-adi').value = veri.musteri || "";
+                document.getElementById('musteri-adresi').value = veri.musteriAdres || "";
+                document.getElementById('musteri-vd').value = veri.musteriVd || "";
+                document.getElementById('musteri-vn').value = veri.musteriVn || "";
+                document.getElementById('musteri-tel').value = veri.musteriTel || "";
+                document.getElementById('musteri-email').value = veri.musteriEmail || "";
+                
+                document.getElementById('teklif-no').value = veri.tNo || "";
+                document.getElementById('teklif-tarihi').value = veri.tTarih || "";
+                document.getElementById('teklif-notu').value = veri.tNot || "";
+                document.getElementById('lbl-teklif-no').innerText = veri.tNo || "";
+                document.getElementById('lbl-teklif-tarihi').innerText = veri.tTarih || "";
+
+                notuSenkronizeEt();
+                qrKodGuncelle(veri.tNo);
+
+                const govde = document.getElementById('teklif-gövde');
+                govde.innerHTML = "";
+
+                if (veri.kalemler && veri.kalemler.length > 0) {
+                    veri.kalemler.forEach(k => {
+                        const yeniSatir = document.createElement('tr');
+                        yeniSatir.innerHTML = `
+                            <td><input type="text" class="satir-ad" value="${k.ad}"></td>
+                            <td><input type="number" class="satir-fiyat" value="${k.fiyat}" oninput="toplamHesapla()"></td>
+                            <td class="no-print" style="text-align:center;"><button type="button" class="btn-sil" onclick="this.parentElement.parentElement.remove(); toplamHesapla();">Sil</button></td>
+                        `;
+                        govde.appendChild(yeniSatir);
+                    });
+                }
+                toplamHesapla();
+                sekmeDegistir('teklif', document.querySelector('.sekme-btn'));
+            }
+        }
+
+        function hafizayiSifirla() {
+            if (confirm("Sıfırlansın mı?")) { localStorage.clear(); location.reload(); }
+        }
+
+        function pdfYap() {
+            const musteri = document.getElementById('musteri-adi').value;
+            if (!musteri) { alert("Müşteri Firma Adı alanını doldurunuz."); return; }
+            
+            notuSenkronizeEt();
+            teklifMusteriyeKaydet();
+
+            const fiyatInputlari = document.getElementsByClassName('satir-fiyat');
+            const eskiTipler = []; const eskiDegerler = [];
+
+            for(let i=0; i<fiyatInputlari.length; i++) {
+                eskiTipler.push(fiyatInputlari[i].type); eskiDegerler.push(fiyatInputlari[i].value);
+                const sFiyat = parseFloat(fiyatInputlari[i].value) || 0;
+                fiyatInputlari[i].type = "text"; fiyatInputlari[i].value = paraFormatla(sFiyat);
+            }
+
+            window.print();
+
+            setTimeout(() => {
+                for(let i=0; i<fiyatInputlari.length; i++) {
+                    fiyatInputlari[i].type = eskitTipler ? eskiTipler[i] : "number"; fiyatInputlari[i].value = eskiDegerler[i];
+                }
+                toplamHesapla();
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
